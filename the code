@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Super Mario Nexus: Ultimate Edition</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+:root{
+  --sky:#5c94fc;--dirt:#8b4513;--grass:#2e7d32;
+  --gold:#f8d038;--lava:#ff4500;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{overflow:hidden;background:var(--sky);font-family:'Press Start 2P',monospace;}
+#game-container{position:relative;width:100vw;height:100vh;}
+#world{position:absolute;width:100%;height:100%;}
+
+#mario{
+  position:absolute;width:32px;height:42px;background:#0055ff;
+  border:2px solid #000;z-index:100;border-radius:4px;
+  transition:filter 0.1s;
+}
+#mario::before{
+  content:'';position:absolute;top:0;left:0;width:100%;height:35%;
+  background:red;border-bottom:2px solid black;border-radius:2px 2px 0 0;
+}
+
+.p-fire{background:#fff!important;box-shadow:0 0 15px orange;}
+.p-fire::before{background:#ff4500!important;}
+.p-lightning{background:#fff!important;box-shadow:0 0 20px cyan;border-color:cyan!important;}
+.p-lightning::before{background:#00ffff!important;}
+.p-leafy{background:#8b4513!important;box-shadow:0 0 20px #2e7d32;}
+.p-leafy::before{background:#8fce00!important;}
+.p-star{background:#fff!important;box-shadow:0 0 25px gold,0 0 50px orange;animation:rainbowBorder 0.4s linear infinite;}
+.p-star::before{animation:rainbowHat 0.4s linear infinite;}
+.p-ultimate{background:#fff!important;box-shadow:0 0 40px #ff00ff,0 0 80px cyan;animation:ultimateGlow 0.3s linear infinite;}
+.p-ultimate::before{animation:ultimateHat 0.3s linear infinite;}
+.p-earth{background:#4a7c2f!important;box-shadow:0 0 20px #2d5a27,0 0 40px #8fce00;border-color:#2d5a27!important;}
+.p-earth::before{background:#8fce00!important;}
+.p-firepower{background:#ff2200!important;box-shadow:0 0 25px #ff4500,0 0 50px #ff8800;border-color:#ff0000!important;animation:firePowerGlow 0.4s ease-in-out infinite alternate;}
+.p-firepower::before{background:#ffaa00!important;}
+.p-water{background:#0077cc!important;box-shadow:0 0 20px #00aaff,0 0 40px #0055ff;border-color:#0099ff!important;}
+.p-water::before{background:#00ccff!important;}
+.p-thunder{background:#ffff00!important;box-shadow:0 0 20px #ffee00,0 0 40px cyan;border-color:#ffcc00!important;animation:thunderGlow 0.3s ease-in-out infinite alternate;}
+.p-thunder::before{background:#fff700!important;}
+.p-dark{background:#1a0033!important;box-shadow:0 0 20px #6600cc,0 0 40px #330066;border-color:#9900ff!important;}
+.p-dark::before{background:#cc00ff!important;}
+.p-air{background:#e0f7fa!important;box-shadow:0 0 20px #80deea,0 0 40px #b2ebf2;border-color:#80deea!important;}
+.p-air::before{background:#e1f5fe!important;}
+
+@keyframes firePowerGlow{0%{box-shadow:0 0 20px #ff4500,0 0 40px #ff8800;}100%{box-shadow:0 0 40px #ff0000,0 0 80px #ffff00;}}
+@keyframes thunderGlow{0%{box-shadow:0 0 15px #ffee00,0 0 30px cyan;}100%{box-shadow:0 0 35px #ffff00,0 0 70px #00ffff;}}
+@keyframes rainbowBorder{0%{border-color:red;}25%{border-color:yellow;}50%{border-color:lime;}75%{border-color:cyan;}100%{border-color:red;}}
+@keyframes rainbowHat{0%{background:red!important;}16%{background:orange!important;}33%{background:yellow!important;}50%{background:lime!important;}66%{background:cyan!important;}83%{background:violet!important;}100%{background:red!important;}}
+@keyframes ultimateGlow{0%{box-shadow:0 0 50px red,0 0 100px orange;}25%{box-shadow:0 0 50px lime,0 0 100px cyan;}50%{box-shadow:0 0 50px violet,0 0 100px blue;}75%{box-shadow:0 0 50px yellow,0 0 100px pink;}100%{box-shadow:0 0 50px red,0 0 100px orange;}}
+@keyframes ultimateHat{0%{background:#ff00ff!important;}33%{background:#00ffff!important;}66%{background:#ffff00!important;}100%{background:#ff00ff!important;}}
+
+.ground{position:absolute;background:var(--dirt);border-top:8px solid var(--grass);}
+.ground-underground{position:absolute;background:#2a1a00;border-top:8px solid #4a3000;}
+.ground-fire-area{position:absolute;background:#3a0000;border-top:8px solid #8b0000;}
+.ground-beach{position:absolute;background:#c2a04a;border-top:8px solid #f0d070;}
+.ground-cloud{position:absolute;background:#b0d8f0;border-top:8px solid #e8f4ff;}
+.ground-dark{position:absolute;background:#0a0018;border-top:8px solid #3d0066;}
+.ground-thunder{position:absolute;background:#1a1a00;border-top:8px solid #555500;}
+.ground-earth{position:absolute;background:#2d5a27;border-top:8px solid #4a8c3f;}
+.platform{position:absolute;background:#8b6914;border:3px solid #000;}
+.platform-underground{position:absolute;background:#3d2b00;border:3px solid #1a1000;}
+.platform-fire{position:absolute;background:#5a0000;border:3px solid #8b0000;}
+.platform-beach{position:absolute;background:#d4aa50;border:3px solid #a07820;}
+.platform-cloud{position:absolute;background:#e8f4ff;border:3px solid #b0d8f0;border-radius:12px;}
+.platform-dark{position:absolute;background:#1a0033;border:3px solid #6600cc;}
+.platform-thunder{position:absolute;background:#333300;border:3px solid #888800;}
+
+.lucky-block{
+  position:absolute;width:40px;height:40px;background:var(--gold);
+  border:3px solid #804000;text-align:center;line-height:40px;
+  font-weight:bold;font-size:16px;font-family:'Press Start 2P',monospace;
+}
+.checkpoint-flag{
+  position:absolute;z-index:60;cursor:pointer;
+}
+.cp-post{position:absolute;width:6px;background:#aaa;border-radius:3px;left:0;bottom:0;}
+.cp-banner{position:absolute;width:28px;height:20px;background:#fff;border:2px solid #000;left:6px;transition:background 0.2s;}
+.cp-banner.activated{background:#f44336;border-color:#b71c1c;}
+
+.star-pickup{
+  position:absolute;width:24px;height:24px;background:gold;border-radius:50%;border:2px solid orange;
+  animation:starSpin 1s linear infinite;z-index:50;box-shadow:0 0 10px gold;
+}
+@keyframes starSpin{0%{transform:rotate(0deg) scale(1);}50%{transform:rotate(180deg) scale(1.3);}100%{transform:rotate(360deg) scale(1);}}
+
+.goomba{position:absolute;width:30px;height:30px;background:#8b4513;border-radius:8px 8px 4px 4px;border:2px solid #000;}
+.fire-goomba{position:absolute;width:30px;height:30px;background:#cc2200;border-radius:8px 8px 4px 4px;border:2px solid #ff4400;box-shadow:0 0 8px #ff4400;}
+.koopa{position:absolute;width:28px;height:36px;background:#4caf50;border-radius:8px 8px 4px 4px;border:2px solid #000;}
+.spiny{position:absolute;width:28px;height:24px;background:#c62828;border-radius:4px;border:2px solid #000;}
+.water-enemy{position:absolute;width:32px;height:28px;background:#0077cc;border-radius:50% 50% 40% 40%;border:2px solid #0044aa;box-shadow:0 0 8px #0099ff;}
+.thunder-enemy{position:absolute;width:28px;height:28px;background:#aaaa00;border-radius:4px;border:2px solid #ffff00;box-shadow:0 0 8px #ffff00;}
+.dark-enemy{position:absolute;width:30px;height:30px;background:#330033;border-radius:6px;border:2px solid #9900cc;box-shadow:0 0 8px #6600cc;}
+.air-enemy{position:absolute;width:28px;height:24px;background:#c8e6ff;border-radius:50%;border:2px solid #80c8ff;box-shadow:0 0 8px #80deea;}
+
+.fireball{position:absolute;width:15px;height:15px;background:orange;border-radius:50%;border:2px solid red;}
+.water-ball{position:absolute;width:16px;height:16px;background:#00aaff;border-radius:50%;border:2px solid #0055ff;box-shadow:0 0 8px #00ccff;}
+.thunder-bolt-proj{position:absolute;width:12px;height:12px;background:#ffff00;border-radius:2px;border:2px solid cyan;box-shadow:0 0 10px #ffff00;}
+.dark-orb{position:absolute;width:14px;height:14px;background:#6600cc;border-radius:50%;border:2px solid #cc00ff;box-shadow:0 0 10px #9900ff;}
+.air-blast{position:absolute;width:18px;height:10px;background:#c8f0ff;border-radius:10px;border:2px solid #80deea;opacity:0.8;}
+.earth-ball{position:absolute;width:20px;height:20px;background:radial-gradient(circle,#6abf4b,#2d5a27);border-radius:50%;border:2px solid #1a3a15;box-shadow:0 0 8px #4a8c3f;}
+.lava-wave{position:absolute;height:18px;background:linear-gradient(90deg,#ff4500,#ff8c00,#ff4500);border-radius:6px;box-shadow:0 0 12px #ff4500;z-index:95;}
+.lightning-bolt{position:absolute;height:6px;background:#fff;box-shadow:0 0 15px cyan,0 0 5px white;border-radius:10px;z-index:95;pointer-events:none;}
+.enemy-fireball{position:absolute;width:14px;height:14px;background:#ff6600;border-radius:50%;border:2px solid #ff0000;z-index:90;}
+.enemy-water-ball{position:absolute;width:13px;height:13px;background:#00aaff;border-radius:50%;border:2px solid #0077cc;z-index:90;}
+.enemy-thunder{position:absolute;width:10px;height:10px;background:#ffff00;border-radius:2px;border:2px solid cyan;z-index:90;}
+.enemy-dark-orb{position:absolute;width:13px;height:13px;background:#6600cc;border-radius:50%;border:2px solid #cc00ff;z-index:90;}
+.rock{position:absolute;width:18px;height:18px;background:#5d4037;border-radius:4px;border:2px solid #3e2723;z-index:90;}
+.fire-boss-ball{position:absolute;width:22px;height:22px;background:radial-gradient(circle,#ffff00,#ff4500);border-radius:50%;border:2px solid #ff0000;box-shadow:0 0 12px #ff8800;z-index:90;}
+.rainbow-laser{position:absolute;height:10px;z-index:95;pointer-events:none;border-radius:10px;animation:laserRainbow 0.1s linear infinite;box-shadow:0 0 20px white,0 0 40px cyan;}
+@keyframes laserRainbow{0%{background:linear-gradient(90deg,red,orange,yellow,lime,cyan,violet);}50%{background:linear-gradient(90deg,violet,cyan,lime,yellow,orange,red);}100%{background:linear-gradient(90deg,red,orange,yellow,lime,cyan,violet);}}
+.lava-tile{position:absolute;background:linear-gradient(#ff4500,#ff6500);border-top:4px solid #ffd700;animation:lavaPulse 1s ease-in-out infinite;}
+.water-tile{position:absolute;background:linear-gradient(#0066cc,#003399);border-top:4px solid #00aaff;animation:waterPulse 1.5s ease-in-out infinite;}
+@keyframes lavaPulse{0%,100%{filter:brightness(1);}50%{filter:brightness(1.4);}}
+@keyframes waterPulse{0%,100%{filter:brightness(1);}50%{filter:brightness(1.3);}}
+.quake-crack{position:absolute;height:24px;width:12px;background:linear-gradient(180deg,#4a7c2f,#1a3a15);border:2px solid #2d5a27;border-radius:2px;z-index:95;}
+
+/* BOSS ELEMENTS */
+#boss-container,#fire-boss-container,#water-boss-container,
+#thunder-boss-container,#dark-boss-container,#air-boss-container,
+#grass-boss-container,#flame-boss-container{
+  position:absolute;z-index:80;display:none;
+}
+
+#earth-boss{
+  position:relative;width:120px;height:120px;
+  background:radial-gradient(circle at 40% 40%,#5a9e4a,#2d5a27,#1a3a15);
+  border-radius:50%;border:4px solid #3a6e2a;box-shadow:0 0 30px rgba(0,180,0,0.5);overflow:hidden;
+}
+#earth-boss.rage{animation:bossRage 0.3s ease-in-out infinite;box-shadow:0 0 40px rgba(255,80,0,0.8);border-color:#ff4500;}
+@keyframes bossRage{0%,100%{transform:scale(1);}50%{transform:scale(1.04);}}
+
+#fire-boss-el{
+  position:relative;width:130px;height:130px;
+  background:radial-gradient(circle at 40% 35%,#ffff00,#ff4500,#8b0000);
+  border-radius:45% 45% 50% 50%;border:4px solid #ff0000;
+  box-shadow:0 0 40px #ff4500,0 0 80px #ff8800;overflow:hidden;
+  animation:fireBossFlicker 0.3s ease-in-out infinite alternate;
+}
+#fire-boss-el.rage{box-shadow:0 0 60px #ff0000,0 0 120px #ffff00;border-color:#ffff00;animation:fireBossRage 0.2s ease-in-out infinite;}
+@keyframes fireBossFlicker{0%{filter:brightness(1);}100%{filter:brightness(1.3);}}
+@keyframes fireBossRage{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+
+#water-boss-el{
+  position:relative;width:125px;height:125px;
+  background:radial-gradient(circle at 40% 35%,#80d8ff,#0077cc,#003399);
+  border-radius:50%;border:4px solid #0099ff;
+  box-shadow:0 0 40px #0099ff,0 0 80px #0055ff;overflow:hidden;
+  animation:waterBossWave 1s ease-in-out infinite alternate;
+}
+#water-boss-el.rage{box-shadow:0 0 60px #00ffff,0 0 120px #0099ff;border-color:#00ffff;}
+@keyframes waterBossWave{0%{transform:scaleY(1);}100%{transform:scaleY(1.05);}}
+
+#thunder-boss-el{
+  position:relative;width:120px;height:120px;
+  background:radial-gradient(circle at 40% 35%,#ffff99,#aaaa00,#555500);
+  border-radius:10px;border:4px solid #ffff00;
+  box-shadow:0 0 40px #ffff00,0 0 80px cyan;overflow:hidden;
+  animation:thunderBossZap 0.2s ease-in-out infinite alternate;
+}
+#thunder-boss-el.rage{box-shadow:0 0 60px #ffff00,0 0 120px cyan;border-color:cyan;}
+@keyframes thunderBossZap{0%{filter:brightness(1);}100%{filter:brightness(1.5);}}
+
+#dark-boss-el{
+  position:relative;width:130px;height:130px;
+  background:radial-gradient(circle at 40% 35%,#6600cc,#1a0033,#000);
+  border-radius:50%;border:4px solid #9900ff;
+  box-shadow:0 0 40px #6600cc,0 0 80px #9900ff;overflow:hidden;
+  animation:darkBossPulse 0.5s ease-in-out infinite alternate;
+}
+#dark-boss-el.rage{box-shadow:0 0 60px #cc00ff,0 0 120px #6600cc;border-color:#cc00ff;}
+@keyframes darkBossPulse{0%{filter:brightness(1);}100%{filter:brightness(1.4);}}
+
+#air-boss-el{
+  position:relative;width:120px;height:120px;
+  background:radial-gradient(circle at 40% 35%,#e8f4ff,#80d0f0,#4090b0);
+  border-radius:50%;border:4px solid #80deea;
+  box-shadow:0 0 40px #80deea,0 0 80px #e0f7fa;overflow:hidden;
+  animation:airBossFloat 1.2s ease-in-out infinite alternate;
+}
+#air-boss-el.rage{box-shadow:0 0 60px #ffffff,0 0 120px #80deea;border-color:#fff;}
+@keyframes airBossFloat{0%{transform:translateY(0px);}100%{transform:translateY(-8px);}}
+
+#grass-boss-el{
+  position:relative;width:120px;height:120px;
+  background:radial-gradient(circle at 40% 35%,#a8e063,#56ab2f,#1a5c00);
+  border-radius:50%;border:4px solid #7bc42a;
+  box-shadow:0 0 35px #56ab2f,0 0 70px #a8e063;overflow:hidden;
+}
+#grass-boss-el.rage{box-shadow:0 0 50px #a8e063,0 0 100px #ffee00;border-color:#ffee00;}
+
+#flame-boss-el{
+  position:relative;width:130px;height:130px;
+  background:radial-gradient(circle at 40% 35%,#fff,#ff8800,#cc0000);
+  border-radius:45% 45% 50% 50%;border:4px solid #ff8800;
+  box-shadow:0 0 40px #ff8800,0 0 80px #ffcc00;overflow:hidden;
+  animation:flameBossFlicker 0.2s ease-in-out infinite alternate;
+}
+#flame-boss-el.rage{box-shadow:0 0 60px #ffff00,0 0 120px #ff4400;border-color:#ffff00;}
+@keyframes flameBossFlicker{0%{filter:brightness(1);}100%{filter:brightness(1.4);}}
+
+.fire-boss-eye,.boss-eye,.water-boss-eye,.thunder-boss-eye,.dark-boss-eye,.air-boss-eye,.grass-boss-eye,.flame-boss-eye{
+  position:absolute;width:24px;height:24px;background:#fff;border-radius:50%;border:3px solid #000;
+  display:flex;align-items:center;justify-content:center;
+}
+.fire-boss-eye{background:#ffff00;border-color:#ff0000;}
+.water-boss-eye{background:#e0f7fa;border-color:#0077cc;}
+.thunder-boss-eye{background:#ffff99;border-color:#aaaa00;}
+.dark-boss-eye{background:#cc00ff;border-color:#6600cc;}
+.air-boss-eye{background:#e8f4ff;border-color:#80deea;}
+.grass-boss-eye{background:#f0ffe0;border-color:#336600;}
+.flame-boss-eye{background:#fff8e0;border-color:#ff4400;}
+
+.boss-pupil,.fire-boss-pupil,.water-boss-pupil,.thunder-boss-pupil,.dark-boss-pupil,.air-boss-pupil,.grass-boss-pupil,.flame-boss-pupil{
+  width:10px;height:10px;background:#000;border-radius:50%;
+}
+.dark-boss-pupil{background:#ff00ff;}
+.thunder-boss-pupil{background:#ff0000;}
+
+.boss-mouth,.fire-boss-mouth,.boss-mouth-generic{
+  position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+  width:64px;height:20px;background:#000;border-radius:0 0 32px 32px;
+  border:2px solid #555;overflow:hidden;
+}
+.fire-boss-mouth{border-color:#ff0000;}
+.boss-tooth,.fire-boss-tooth{position:absolute;top:0;width:10px;height:12px;background:#fff;border:1px solid #999;}
+.boss-crack{position:absolute;width:3px;background:#1a0a00;border-radius:2px;transform-origin:top center;}
+
+#boss-ui{
+  position:absolute;top:90px;left:50%;transform:translateX(-50%);
+  z-index:1000;display:none;width:340px;background:rgba(0,0,0,0.88);
+  border:2px solid #4a8c3f;border-radius:8px;padding:10px;text-align:center;
+}
+#boss-name{color:#8fce00;font-size:9px;margin-bottom:6px;}
+#boss-hp-bar-outer{background:#333;border:2px solid #555;border-radius:4px;height:18px;}
+#boss-hp-bar{height:100%;background:linear-gradient(90deg,#4caf50,#8bc34a);border-radius:4px;transition:width 0.2s;}
+#boss-hp-text{color:#fff;font-size:8px;margin-top:4px;}
+
+.particle{position:absolute;border-radius:50%;pointer-events:none;z-index:200;}
+#lava-flash{position:fixed;inset:0;background:rgba(255,69,0,0.6);z-index:9999;display:none;pointer-events:none;}
+
+#ui{
+  position:absolute;top:16px;left:16px;color:white;z-index:1000;
+  background:rgba(0,0,0,0.75);padding:12px 16px;border-radius:10px;
+  border:2px solid rgba(255,255,255,0.2);font-size:9px;line-height:1.8;
+}
+#ui h3{font-size:11px;color:#f8d038;margin-bottom:6px;}
+
+#stars-ui{
+  position:absolute;top:16px;right:16px;color:white;z-index:1000;
+  background:rgba(0,0,0,0.75);padding:12px 16px;border-radius:10px;
+  border:2px solid rgba(255,215,0,0.4);font-size:9px;line-height:1.8;text-align:right;
+}
+
+#power-cycle-ui{
+  position:absolute;top:16px;left:50%;transform:translateX(-50%);
+  z-index:1000;background:rgba(0,0,0,0.88);border:2px solid rgba(255,255,255,0.3);
+  border-radius:10px;padding:8px 14px;font-size:7px;color:#fff;text-align:center;min-width:260px;
+}
+#power-cycle-ui .pw-label{color:#aaa;font-size:6px;margin-bottom:4px;}
+#power-slots{display:flex;gap:5px;justify-content:center;margin-top:4px;flex-wrap:wrap;}
+.pw-slot{
+  padding:3px 6px;border-radius:5px;border:2px solid #555;color:#777;font-size:6px;cursor:pointer;
+  transition:all 0.15s;
+}
+.pw-slot.active{border-color:#fff;color:#fff;background:rgba(255,255,255,0.15);}
+.pw-slot.pw-normal.active{border-color:#aaa;color:#fff;}
+.pw-slot.pw-earth.active{border-color:#8fce00;color:#8fce00;background:rgba(100,200,50,0.15);}
+.pw-slot.pw-firepower.active{border-color:#ff4500;color:#ff8800;background:rgba(255,69,0,0.15);}
+.pw-slot.pw-water.active{border-color:#00aaff;color:#00ccff;background:rgba(0,150,255,0.15);}
+.pw-slot.pw-thunder.active{border-color:#ffff00;color:#ffff00;background:rgba(255,255,0,0.12);}
+.pw-slot.pw-dark.active{border-color:#9900ff;color:#cc00ff;background:rgba(150,0,255,0.12);}
+.pw-slot.pw-air.active{border-color:#80deea;color:#80deea;background:rgba(128,222,234,0.12);}
+.pw-slot.locked{opacity:0.25;}
+
+#controls-hint{
+  position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+  color:rgba(255,255,255,0.7);z-index:1000;font-size:6px;
+  background:rgba(0,0,0,0.6);padding:6px 12px;border-radius:8px;
+  text-align:center;letter-spacing:0.3px;white-space:nowrap;
+}
+
+#level-title-overlay{
+  position:fixed;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:5000;
+  background:rgba(0,0,0,0.85);pointer-events:none;
+}
+#level-title-overlay h1{color:#f8d038;font-size:26px;text-shadow:0 0 20px orange;animation:titlePop 0.5s ease-out;}
+#level-title-overlay p{color:#ccc;font-size:11px;margin-top:10px;}
+@keyframes titlePop{0%{transform:scale(0.5);opacity:0;}100%{transform:scale(1);opacity:1;}}
+
+#game-over-overlay{
+  position:fixed;inset:0;display:none;flex-direction:column;
+  align-items:center;justify-content:center;z-index:6000;background:rgba(0,0,0,0.9);
+}
+#game-over-overlay h1{color:red;font-size:30px;text-shadow:0 0 20px red;}
+#game-over-overlay p{color:#fff;font-size:11px;margin-top:14px;}
+#game-over-overlay button{margin-top:22px;padding:10px 24px;background:#f8d038;border:none;border-radius:6px;font-family:'Press Start 2P',monospace;font-size:10px;cursor:pointer;color:#000;}
+
+#win-overlay{
+  position:fixed;inset:0;display:none;flex-direction:column;
+  align-items:center;justify-content:center;z-index:6000;
+  background:radial-gradient(ellipse,#1a0033,#000);
+}
+#win-overlay h1{font-size:24px;color:#f8d038;text-shadow:0 0 30px gold,0 0 60px orange;animation:winPulse 0.8s ease-in-out infinite alternate;}
+@keyframes winPulse{0%{transform:scale(1);}100%{transform:scale(1.06);}}
+#win-overlay p{color:#ccc;font-size:9px;margin-top:10px;}
+#win-overlay button{margin-top:20px;padding:10px 24px;background:gold;border:none;border-radius:6px;font-family:'Press Start 2P',monospace;font-size:10px;cursor:pointer;color:#000;}
+
+#ultimate-timer{
+  position:absolute;top:90px;left:50%;transform:translateX(-50%);
+  z-index:1001;display:none;background:rgba(0,0,0,0.8);
+  border:2px solid #ff00ff;border-radius:8px;padding:6px 12px;
+  color:#ff00ff;font-size:8px;animation:ultimatePulse 0.5s ease-in-out infinite alternate;
+}
+@keyframes ultimatePulse{0%{box-shadow:0 0 10px #ff00ff;}100%{box-shadow:0 0 30px #ff00ff,0 0 60px cyan;}}
+
+#flag-pole{position:absolute;z-index:60;display:none;}
+.flag-post{position:absolute;width:6px;background:#888;border-radius:3px;left:0;bottom:0;}
+.flag-banner{position:absolute;width:30px;height:22px;background:#e53935;border:2px solid #b71c1c;left:6px;}
+
+.torch{position:absolute;width:10px;height:28px;background:#8b4513;border:1px solid #5d2d0a;z-index:55;}
+.torch::after{content:'';position:absolute;top:-12px;left:0px;width:10px;height:14px;background:radial-gradient(ellipse,#ffee00,#ff4500,transparent);border-radius:50% 50% 30% 30%;animation:torchFlame 0.3s ease-in-out infinite alternate;}
+@keyframes torchFlame{0%{transform:scaleX(1) scaleY(1);}100%{transform:scaleX(1.3) scaleY(1.2);}}
+
+#unlock-banner{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:5500;display:none;background:rgba(0,0,0,0.92);
+  border-radius:12px;padding:18px 28px;text-align:center;
+  border:3px solid gold;
+}
+#unlock-banner h2{font-size:14px;color:gold;margin-bottom:8px;}
+#unlock-banner p{font-size:8px;color:#ccc;}
+</style>
+</head>
+<body>
+<div id="lava-flash"></div>
+
+<div id="ui">
+  <h3 id="world-label">WORLD 1</h3>
+  <div>SUIT: <span id="suit-text" style="color:#fff">NORMAL</span></div>
+  <div>LIVES: <span id="lives-text">3</span></div>
+  <div>SCORE: <span id="score-text">0</span></div>
+</div>
+
+<div id="stars-ui">
+  <div>STARS: <span id="star-count">0</span></div>
+</div>
+
+<div id="power-cycle-ui">
+  <div class="pw-label">U = CYCLE POWER &nbsp;|&nbsp; H = NORMAL</div>
+  <div id="power-slots">
+    <div class="pw-slot pw-normal active" id="pw-normal">NORMAL</div>
+    <div class="pw-slot pw-earth locked" id="pw-earth">EARTH</div>
+    <div class="pw-slot pw-firepower locked" id="pw-firepower">FIRE</div>
+    <div class="pw-slot pw-water locked" id="pw-water">WATER</div>
+    <div class="pw-slot pw-thunder locked" id="pw-thunder">THUNDER</div>
+    <div class="pw-slot pw-dark locked" id="pw-dark">DARK</div>
+    <div class="pw-slot pw-air locked" id="pw-air">AIR</div>
+  </div>
+</div>
+
+<div id="ultimate-timer">⚡ ULTIMATE: <span id="ult-time">60:00</span></div>
+
+<div id="boss-ui">
+  <div id="boss-name">BOSS</div>
+  <div id="boss-hp-bar-outer"><div id="boss-hp-bar" style="width:100%"></div></div>
+  <div id="boss-hp-text">HP: <span id="boss-hp-val">20</span> / <span id="boss-hp-max">20</span></div>
+</div>
+
+<div id="controls-hint">A/D: Move | W: Jump | E: Ability | R: Special | U: Cycle Power | H: Normal | F: Fly (Ultimate)</div>
+
+<div id="game-container">
+  <div id="world">
+    <div id="mario"></div>
+
+    <!-- EARTH BOSS -->
+    <div id="boss-container">
+      <div id="earth-boss">
+        <div class="boss-eye" style="top:22px;left:16px"><div class="boss-pupil"></div></div>
+        <div class="boss-eye" style="top:22px;right:16px"><div class="boss-pupil"></div></div>
+        <div class="boss-mouth"><div class="boss-tooth" style="left:2px"></div><div class="boss-tooth" style="left:16px"></div><div class="boss-tooth" style="left:30px"></div><div class="boss-tooth" style="left:44px"></div></div>
+        <div class="boss-crack" style="width:3px;height:28px;top:5px;left:55px;transform:rotate(8deg)"></div>
+        <div class="boss-crack" style="width:2px;height:18px;top:40px;left:28px;transform:rotate(-12deg)"></div>
+      </div>
+    </div>
+
+    <!-- FIRE BOSS -->
+    <div id="fire-boss-container">
+      <div id="fire-boss-el">
+        <div class="fire-boss-eye" style="top:24px;left:14px"><div class="fire-boss-pupil"></div></div>
+        <div class="fire-boss-eye" style="top:24px;right:14px"><div class="fire-boss-pupil"></div></div>
+        <div class="fire-boss-mouth"><div class="fire-boss-tooth" style="left:2px"></div><div class="fire-boss-tooth" style="left:16px"></div><div class="fire-boss-tooth" style="left:30px"></div><div class="fire-boss-tooth" style="left:46px"></div></div>
+      </div>
+    </div>
+
+    <!-- WATER BOSS -->
+    <div id="water-boss-container">
+      <div id="water-boss-el">
+        <div class="water-boss-eye" style="top:24px;left:16px"><div class="water-boss-pupil"></div></div>
+        <div class="water-boss-eye" style="top:24px;right:16px"><div class="water-boss-pupil"></div></div>
+        <div class="boss-mouth-generic boss-mouth"><div class="boss-tooth" style="left:2px"></div><div class="boss-tooth" style="left:16px"></div><div class="boss-tooth" style="left:30px"></div><div class="boss-tooth" style="left:44px"></div></div>
+      </div>
+    </div>
+
+    <!-- THUNDER BOSS -->
+    <div id="thunder-boss-container">
+      <div id="thunder-boss-el">
+        <div class="thunder-boss-eye" style="top:22px;left:16px"><div class="thunder-boss-pupil"></div></div>
+        <div class="thunder-boss-eye" style="top:22px;right:16px"><div class="thunder-boss-pupil"></div></div>
+        <div class="boss-mouth"><div class="boss-tooth" style="left:2px"></div><div class="boss-tooth" style="left:16px"></div><div class="boss-tooth" style="left:30px"></div><div class="boss-tooth" style="left:44px"></div></div>
+      </div>
+    </div>
+
+    <!-- DARK BOSS -->
+    <div id="dark-boss-container">
+      <div id="dark-boss-el">
+        <div class="dark-boss-eye" style="top:24px;left:16px"><div class="dark-boss-pupil"></div></div>
+        <div class="dark-boss-eye" style="top:24px;right:16px"><div class="dark-boss-pupil"></div></div>
+        <div class="boss-mouth"><div class="boss-tooth" style="left:2px;background:#cc00ff;"></div><div class="boss-tooth" style="left:16px;background:#cc00ff;"></div><div class="boss-tooth" style="left:30px;background:#cc00ff;"></div><div class="boss-tooth" style="left:44px;background:#cc00ff;"></div></div>
+      </div>
+    </div>
+
+    <!-- AIR BOSS -->
+    <div id="air-boss-container">
+      <div id="air-boss-el">
+        <div class="air-boss-eye" style="top:22px;left:16px"><div class="air-boss-pupil"></div></div>
+        <div class="air-boss-eye" style="top:22px;right:16px"><div class="air-boss-pupil"></div></div>
+        <div class="boss-mouth"><div class="boss-tooth" style="left:2px"></div><div class="boss-tooth" style="left:16px"></div><div class="boss-tooth" style="left:30px"></div><div class="boss-tooth" style="left:44px"></div></div>
+      </div>
+    </div>
+
+    <!-- GRASS BOSS -->
+    <div id="grass-boss-container">
+      <div id="grass-boss-el">
+        <div class="grass-boss-eye" style="top:22px;left:16px"><div class="grass-boss-pupil"></div></div>
+        <div class="grass-boss-eye" style="top:22px;right:16px"><div class="grass-boss-pupil"></div></div>
+        <div class="boss-mouth"><div class="boss-tooth" style="left:2px;background:#a8e063;"></div><div class="boss-tooth" style="left:16px;background:#a8e063;"></div><div class="boss-tooth" style="left:30px;background:#a8e063;"></div><div class="boss-tooth" style="left:44px;background:#a8e063;"></div></div>
+      </div>
+    </div>
+
+    <!-- FLAME BOSS -->
+    <div id="flame-boss-container">
+      <div id="flame-boss-el">
+        <div class="flame-boss-eye" style="top:24px;left:14px"><div class="flame-boss-pupil"></div></div>
+        <div class="flame-boss-eye" style="top:24px;right:14px"><div class="flame-boss-pupil"></div></div>
+        <div class="fire-boss-mouth"><div class="fire-boss-tooth" style="left:2px"></div><div class="fire-boss-tooth" style="left:16px"></div><div class="fire-boss-tooth" style="left:30px"></div><div class="fire-boss-tooth" style="left:46px"></div></div>
+      </div>
+    </div>
+
+    <div id="flag-pole">
+      <div class="flag-post" style="height:120px"></div>
+      <div class="flag-banner" style="top:4px"></div>
+    </div>
+  </div>
+</div>
+
+<div id="level-title-overlay">
+  <h1 id="level-title-text">WORLD 1</h1>
+  <p id="level-subtitle-text">Grassy Plains</p>
+</div>
+<div id="game-over-overlay">
+  <h1>GAME OVER</h1>
+  <p>You ran out of lives!</p>
+  <button onclick="fullRestart()">PLAY AGAIN</button>
+</div>
+<div id="win-overlay">
+  <h1>🏆 YOU WIN! 🏆</h1>
+  <p id="win-text">All bosses defeated!</p>
+  <p style="margin-top:8px;color:gold;font-size:8px;">Final Score: <span id="win-score">0</span></p>
+  <button onclick="fullRestart()">PLAY AGAIN</button>
+</div>
+<div id="unlock-banner">
+  <h2 id="unlock-title">POWER UNLOCKED!</h2>
+  <p id="unlock-desc">Press U to cycle powers!</p>
+</div>
+
+<script>
+const marioEl = document.getElementById('mario');
+const world = document.getElementById('world');
+const bossUiEl = document.getElementById('boss-ui');
+const flagPoleEl = document.getElementById('flag-pole');
+
+// ============================================================
+// POWER SYSTEM (PERSISTENT)
+// ============================================================
+const ALL_POWERS = ['Normal','Earth','FirePower','Water','Thunder','Dark','Air'];
+let unlockedPowers = {Normal:true,Earth:false,FirePower:false,Water:false,Thunder:false,Dark:false,Air:false};
+
+const BOSS_CONTAINERS = {
+  earth: document.getElementById('boss-container'),
+  fire: document.getElementById('fire-boss-container'),
+  water: document.getElementById('water-boss-container'),
+  thunder: document.getElementById('thunder-boss-container'),
+  dark: document.getElementById('dark-boss-container'),
+  air: document.getElementById('air-boss-container'),
+  grass: document.getElementById('grass-boss-container'),
+  flame: document.getElementById('flame-boss-container')
+};
+
+function getBossEl(type){
+  const map = {
+    earth: document.getElementById('earth-boss'),
+    fire: document.getElementById('fire-boss-el'),
+    water: document.getElementById('water-boss-el'),
+    thunder: document.getElementById('thunder-boss-el'),
+    dark: document.getElementById('dark-boss-el'),
+    air: document.getElementById('air-boss-el'),
+    grass: document.getElementById('grass-boss-el'),
+    flame: document.getElementById('flame-boss-el')
+  };
+  return map[type];
+}
+
+function cyclePower(){
+  const available = ALL_POWERS.filter(p=>unlockedPowers[p]);
+  if(available.length<=1) return;
+  const cur = game.mario.suit;
+  let idx = available.indexOf(cur);
+  if(idx===-1) idx=0;
+  const next = available[(idx+1)%available.length];
+  setSuit(next);
+  updatePowerUI();
+}
+function setPowerNormal(){ setSuit('Normal'); updatePowerUI(); }
+
+function updatePowerUI(){
+  const slotIds = ['normal','earth','firepower','water','thunder','dark','air'];
+  const keyMap = {normal:'Normal',earth:'Earth',firepower:'FirePower',water:'Water',thunder:'Thunder',dark:'Dark',air:'Air'};
+  slotIds.forEach(s=>{
+    const el=document.getElementById('pw-'+s);
+    if(!el) return;
+    const k=keyMap[s];
+    el.classList.remove('active','locked');
+    if(!unlockedPowers[k]) el.classList.add('locked');
+    if(game.mario.suit===k) el.classList.add('active');
+  });
+}
+
+// ============================================================
+// LEVEL DEFINITIONS (Worlds broken into 10 levels, boss at level 10)
+// ============================================================
+const LEVELS = [
+  // WORLD 1: Grassy Plains (Levels 1-10, Boss on 10)
+  ...Array.from({length:9}, (_, i) => ({
+    name:`WORLD 1-${i+1}`,subtitle:'Grassy Plains',bg:'#5c94fc',
+    groundClass:'ground',platformClass:'platform',
+    marioStart:{x:100,y:300},gravity:1.1,friction:0.82,
+    platforms:[{x:0,y:0,w:1500,h:150},{x:1700,y:100,w:500,h:150},{x:2400,y:0,w:2000,h:150},{x:4600,y:0,w:600,h:150}],
+    floatingPlatforms:[{x:600,y:260,w:100,h:20},{x:900,y:310,w:100,h:20},{x:1800,y:280,w:120,h:20},{x:2600,y:280,w:100,h:20}],
+    blocks:[{x:500,y:260,suit:'Fire'},{x:1900,y:300,suit:'Lightning'},{x:2700,y:260,suit:'Leafy'}],
+    enemies:[{x:700,y:150,type:'goomba'},{x:1100,y:150,type:'goomba'},{x:2600,y:150,type:'goomba'},{x:3000,y:150,type:'goomba'}],
+    stars:[{x:800,y:200},{x:1200,y:200}],
+    lava:[],torches:[],
+    checkpoints:[{x:1600, y:150}],
+    hasBoss:false,nextLevelIdx:i+1
+  })),
+  { // LEVEL 10 - WORLD 1 BOSS
+    name:'WORLD 1-10',subtitle:'Grassy Plains Boss',bg:'#5c94fc',
+    groundClass:'ground',platformClass:'platform',
+    marioStart:{x:100,y:300},gravity:1.1,friction:0.82,
+    platforms:[{x:0,y:0,w:1500,h:150},{x:1700,y:100,w:500,h:150},{x:2400,y:0,w:2000,h:150},{x:4600,y:0,w:600,h:150}],
+    floatingPlatforms:[{x:600,y:260,w:100,h:20},{x:900,y:310,w:100,h:20},{x:1800,y:280,w:120,h:20},{x:2600,y:280,w:100,h:20}],
+    blocks:[{x:500,y:260,suit:'Ultimate'},{x:1900,y:300,suit:'Lightning'},{x:2700,y:260,suit:'Leafy'}],
+    enemies:[{x:700,y:150,type:'goomba'},{x:1100,y:150,type:'goomba'}],
+    stars:[{x:800,y:200},{x:1200,y:200}],
+    lava:[],torches:[],
+    checkpoints:[],
+    hasBoss:true,bossType:'grass',bossX:4200,
+    bossName:'GRASS WARDEN',bossHp:18,bossColor:'#56ab2f',
+    powerUnlock:'Earth',nextLevelIdx:10
+  },
+
+  // WORLD 2: Flame World (Levels 11-20, Boss on 20)
+  ...Array.from({length:9}, (_, i) => ({
+    name:`WORLD 2-${i+1}`,subtitle:'Flame World',bg:'#2a0a00',
+    groundClass:'ground-fire-area',platformClass:'platform-fire',
+    marioStart:{x:80,y:300},gravity:1.15,friction:0.80,
+    platforms:[{x:0,y:0,w:600,h:150},{x:700,y:0,w:500,h:150},{x:1300,y:0,w:600,h:150},{x:2000,y:0,w:600,h:150},{x:2700,y:0,w:700,h:150},{x:3500,y:0,w:1000,h:200}],
+    floatingPlatforms:[{x:550,y:260,w:100,h:20},{x:1200,y:270,w:100,h:20},{x:1900,y:260,w:100,h:20},{x:2600,y:270,w:100,h:20},{x:3300,y:260,w:100,h:20}],
+    blocks:[{x:600,y:280,suit:'Ultimate'},{x:1300,y:280,suit:'Fire'},{x:2100,y:270,suit:'Star'}],
+    enemies:[{x:300,y:150,type:'fire-goomba'},{x:700,y:150,type:'fire-goomba'},{x:1100,y:150,type:'goomba'},{x:1500,y:150,type:'fire-goomba'}],
+    stars:[{x:900,y:200},{x:2500,y:200}],
+    lava:[{x:600,y:0,w:100,h:55},{x:1200,y:0,w:100,h:55}],
+    torches:[{x:300,y:150},{x:700,y:150},{x:1200,y:150}],
+    checkpoints:[{x:2600, y:150}],
+    hasBoss:false,nextLevelIdx:i+11
+  })),
+  { // LEVEL 20 - WORLD 2 BOSS
+    name:'WORLD 2-10',subtitle:'Flame World Boss',bg:'#2a0a00',
+    groundClass:'ground-fire-area',platformClass:'platform-fire',
+    marioStart:{x:80,y:300},gravity:1.15,friction:0.80,
+    platforms:[{x:0,y:0,w:600,h:150},{x:700,y:0,w:500,h:150},{x:1300,y:0,w:600,h:150},{x:2000,y:0,w:600,h:150},{x:2700,y:0,w:700,h:150},{x:3500,y:0,w:1000,h:200}],
+    floatingPlatforms:[{x:550,y:260,w:100,h:20},{x:1200,y:270,w:100,h:20},{x:1900,y:260,w:100,h:20},{x:2600,y:270,w:100,h:20},{x:3300,y:260,w:100,h:20}],
+    blocks:[{x:600,y:280,suit:'Ultimate'},{x:1300,y:280,suit:'Fire'},{x:2100,y:270,suit:'Star'},{x:3400,y:280,suit:'Ultimate'}],
+    enemies:[{x:300,y:150,type:'fire-goomba'},{x:700,y:150,type:'fire-goomba'}],
+    stars:[{x:900,y:200},{x:2500,y:200}],
+    lava:[{x:600,y:0,w:100,h:55},{x:1200,y:0,w:100,h:55}],
+    torches:[{x:300,y:150},{x:700,y:150},{x:1200,y:150}],
+    checkpoints:[],
+    hasBoss:true,bossType:'flame',bossX:4000,
+    bossName:'FLAME LORD',bossHp:22,bossColor:'#ff8800',
+    powerUnlock:'FirePower',nextLevelIdx:20
+  },
+
+  // WORLD 3: Cloud Kingdom (Levels 21-30, Boss on 30)
+  ...Array.from({length:9}, (_, i) => ({
+    name:`WORLD 3-${i+1}`,subtitle:'Cloud Kingdom',bg:'#87ceeb',
+    groundClass:'ground-cloud',platformClass:'platform-cloud',
+    marioStart:{x:80,y:400},gravity:0.85,friction:0.84,
+    platforms:[{x:0,y:0,w:280,h:150},{x:4800,y:0,w:500,h:200}],
+    floatingPlatforms:[
+      {x:340,y:250,w:130,h:24},{x:560,y:310,w:120,h:24},{x:760,y:370,w:120,h:24},
+      {x:960,y:310,w:130,h:24},{x:1160,y:260,w:140,h:24},{x:1380,y:330,w:120,h:24},
+      {x:1600,y:380,w:130,h:24},{x:1820,y:300,w:120,h:24},{x:2050,y:360,w:140,h:24},
+      {x:2300,y:280,w:120,h:24},{x:2530,y:350,w:130,h:24}
+    ],
+    blocks:[{x:600,y:360,suit:'Lightning'},{x:1400,y:310,suit:'Star'},{x:2600,y:400,suit:'Ultimate'}],
+    enemies:[{x:700,y:310,type:'air-enemy'},{x:1300,y:370,type:'air-enemy'},{x:2000,y:420,type:'goomba'}],
+    stars:[{x:1000,y:370},{x:3500,y:420}],
+    lava:[],torches:[],
+    checkpoints:[{x:2300, y:280}],
+    hasBoss:false,nextLevelIdx:i+21
+  })),
+  { // LEVEL 30 - WORLD 3 BOSS
+    name:'WORLD 3-10',subtitle:'Cloud Kingdom Boss',bg:'#87ceeb',
+    groundClass:'ground-cloud',platformClass:'platform-cloud',
+    marioStart:{x:80,y:400},gravity:0.85,friction:0.84,
+    platforms:[{x:0,y:0,w:280,h:150},{x:4800,y:0,w:500,h:200}],
+    floatingPlatforms:[
+      {x:340,y:250,w:130,h:24},{x:560,y:310,w:120,h:24},{x:760,y:370,w:120,h:24},
+      {x:960,y:310,w:130,h:24},{x:1160,y:260,w:140,h:24},{x:1380,y:330,w:120,h:24}
+    ],
+    blocks:[{x:600,y:360,suit:'Lightning'},{x:1400,y:310,suit:'Star'},{x:3500,y:360,suit:'Air'}],
+    enemies:[{x:700,y:310,type:'air-enemy'}],
+    stars:[{x:1000,y:370}],
+    lava:[],torches:[],
+    checkpoints:[],
+    hasBoss:true,bossType:'air',bossX:4600,
+    bossName:'AIR SPIRIT',bossHp:20,bossColor:'#80deea',
+    powerUnlock:'Air',nextLevelIdx:30
+  },
+
+  // WORLD 4: Beach (Levels 31-40, Boss on 40)
+  ...Array.from({length:9}, (_, i) => ({
+    name:`WORLD 4-${i+1}`,subtitle:'Sunny Beach',bg:'#00b4d8',
+    groundClass:'ground-beach',platformClass:'platform-beach',
+    marioStart:{x:80,y:300},gravity:0.9,friction:0.83,
+    platforms:[{x:0,y:0,w:600,h:150},{x:700,y:0,w:500,h:150},{x:1300,y:0,w:600,h:150},{x:2000,y:0,w:600,h:150},{x:2700,y:0,w:600,h:150},{x:3400,y:0,w:1100,h:200}],
+    floatingPlatforms:[{x:550,y:260,w:110,h:20},{x:1200,y:270,w:110,h:20},{x:1900,y:260,w:110,h:20},{x:2600,y:270,w:110,h:20}],
+    blocks:[{x:600,y:280,suit:'Ultimate'},{x:1300,y:280,suit:'Water'},{x:2100,y:270,suit:'Star'}],
+    enemies:[{x:300,y:150,type:'water-enemy'},{x:700,y:150,type:'water-enemy'},{x:1100,y:150,type:'koopa'}],
+    stars:[{x:800,y:200},{x:2400,y:200}],
+    lava:[],
+    waterZones:[{x:600,y:0,w:100,h:50},{x:1200,y:0,w:100,h:50}],
+    torches:[],
+    checkpoints:[{x:2700, y:150}],
+    hasBoss:false,nextLevelIdx:i+31
+  })),
+  { // LEVEL 40 - WORLD 4 BOSS
+    name:'WORLD 4-10',subtitle:'Sunny Beach Boss',bg:'#00b4d8',
+    groundClass:'ground-beach',platformClass:'platform-beach',
+    marioStart:{x:80,y:300},gravity:0.9,friction:0.83,
+    platforms:[{x:0,y:0,w:600,h:150},{x:700,y:0,w:500,h:150},{x:1300,y:0,w:600,h:150},{x:2000,y:0,w:600,h:150},{x:2700,y:0,w:600,h:150},{x:3400,y:0,w:1100,h:200}],
+    floatingPlatforms:[{x:550,y:260,w:110,h:20},{x:1200,y:270,w:110,h:20},{x:1900,y:260,w:110,h:20},{x:2600,y:270,w:110,h:20}],
+    blocks:[{x:600,y:280,suit:'Ultimate'},{x:1300,y:280,suit:'Water'},{x:3300,y:280,suit:'Lightning'}],
+    enemies:[{x:300,y:150,type:'water-enemy'}],
+    stars:[{x:800,y:200}],
+    lava:[],
+    waterZones:[{x:600,y:0,w:100,h:50}],
+    torches:[],
+    checkpoints:[],
+    hasBoss:true,bossType:'water',bossX:4000,
+    bossName:'WATER TITAN',bossHp:22,bossColor:'#0077cc',
+    powerUnlock:'Water',nextLevelIdx:40
+  },
+
+  // WORLD 5: Thunder (Levels 41-50, Boss on 50)
+  ...Array.from({length:9}, (_, i) => ({
+    name:`WORLD 5-${i+1}`,subtitle:'Lightning Paradise',bg:'#1a1a2e',
+    groundClass:'ground-thunder',platformClass:'platform-thunder',
+    marioStart:{x:80,y:300},gravity:1.2,friction:0.80,
+    platforms:[{x:0,y:0,w:250,h:150},{x:4600,y:0,w:600,h:200}],
+    floatingPlatforms:[
+      {x:310,y:280,w:90,h:20},{x:490,y:330,w:90,h:20},{x:660,y:270,w:90,h:20},
+      {x:840,y:330,w:90,h:20},{x:1010,y:280,w:90,h:20},{x:1180,y:340,w:90,h:20},
+      {x:1360,y:280,w:90,h:20},{x:1530,y:340,w:90,h:20}
+    ],
+    blocks:[{x:600,y:320,suit:'Ultimate'},{x:1500,y:380,suit:'Thunder'},{x:2500,y:390,suit:'Lightning'}],
+    enemies:[{x:500,y:320,type:'thunder-enemy'},{x:900,y:380,type:'thunder-enemy'},{x:1400,y:320,type:'spiny'}],
+    stars:[{x:1100,y:380},{x:3200,y:380}],
+    lava:[],torches:[],
+    checkpoints:[{x:1530, y:340}],
+    hasBoss:false,nextLevelIdx:i+41
+  })),
+  { // LEVEL 50 - WORLD 5 BOSS
+    name:'WORLD 5-10',subtitle:'Lightning Paradise Boss',bg:'#1a1a2e',
+    groundClass:'ground-thunder',platformClass:'platform-thunder',
+    marioStart:{x:80,y:300},gravity:1.2,friction:0.80,
+    platforms:[{x:0,y:0,w:250,h:150},{x:4600,y:0,w:600,h:200}],
+    floatingPlatforms:[
+      {x:310,y:280,w:90,h:20},{x:490,y:330,w:90,h:20},{x:660,y:270,w:90,h:20},
+      {x:840,y:330,w:90,h:20},{x:1010,y:280,w:90,h:20}
+    ],
+    blocks:[{x:600,y:320,suit:'Ultimate'},{x:1500,y:380,suit:'Thunder'},{x:3700,y:320,suit:'Star'}],
+    enemies:[{x:500,y:320,type:'thunder-enemy'}],
+    stars:[{x:1100,y:380}],
+    lava:[],torches:[],
+    checkpoints:[],
+    hasBoss:true,bossType:'thunder',bossX:4800,
+    bossName:'THUNDER GOD',bossHp:24,bossColor:'#ffff00',
+    powerUnlock:'Thunder',nextLevelIdx:50
+  },
+
+  // WORLD 6: Dark Forest (Levels 51-60, Boss on 60)
+  ...Array.from({length:9}, (_, i) => ({
+    name:`WORLD 6-${i+1}`,subtitle:'Dark Forest',bg:'#050510',
+    groundClass:'ground-dark',platformClass:'platform-dark',
+    marioStart:{x:80,y:300},gravity:1.1,friction:0.82,
+    platforms:[{x:0,y:0,w:600,h:150},{x:700,y:0,w:500,h:150},{x:1300,y:0,w:600,h:150},{x:2000,y:0,w:500,h:150},{x:2600,y:0,w:500,h:150},{x:3200,y:0,w:800,h:200}],
+    floatingPlatforms:[{x:550,y:260,w:100,h:20},{x:1200,y:270,w:100,h:20},{x:1900,y:260,w:100,h:20}],
+    blocks:[{x:600,y:280,suit:'Ultimate'},{x:1300,y:280,suit:'Dark'},{x:2100,y:270,suit:'Star'}],
+    enemies:[{x:300,y:150,type:'dark-enemy'},{x:700,y:150,type:'dark-enemy'},{x:1100,y:150,type:'goomba'}],
+    stars:[{x:800,y:200},{x:2500,y:200}],
+    lava:[],
+    torches:[{x:200,y:150},{x:600,y:150},{x:1000,y:150}],
+    checkpoints:[{x:2600, y:150}],
+    hasBoss:false,nextLevelIdx:i+51
+  })),
+  { // LEVEL 60 - WORLD 6 BOSS (Final Boss)
+    name:'WORLD 6-10',subtitle:'Dark Forest Boss',bg:'#050510',
+    groundClass:'ground-dark',platformClass:'platform-dark',
+    marioStart:{x:80,y:300},gravity:1.1,friction:0.82,
+    platforms:[{x:0,y:0,w:600,h:150},{x:700,y:0,w:500,h:150},{x:1300,y:0,w:600,h:150},{x:2000,y:0,w:500,h:150},{x:2600,y:0,w:500,h:150},{x:3200,y:0,w:800,h:200}],
+    floatingPlatforms:[{x:550,y:260,w:100,h:20},{x:1200,y:270,w:100,h:20},{x:1900,y:260,w:100,h:20},{x:3100,y:260,w:100,h:20}],
+    blocks:[{x:600,y:280,suit:'Ultimate'},{x:1300,y:280,suit:'Dark'},{x:3100,y:280,suit:'Lightning'}],
+    enemies:[{x:300,y:150,type:'dark-enemy'},{x:2700,y:150,type:'dark-enemy'}],
+    stars:[{x:800,y:200}],
+    lava:[],
+    torches:[{x:200,y:150},{x:600,y:150},{x:1000,y:150},{x:2600,y:150},{x:3000,y:150}],
+    checkpoints:[],
+    hasBoss:true,bossType:'dark',bossX:3700,
+    bossName:'DARK OVERLORD',bossHp:26,bossColor:'#9900ff',
+    powerUnlock:'Dark',nextLevelIdx:null // Game Win!
+  }
+];
+
+// ============================================================
+// GAME STATE
+// ============================================================
+let game = {
+  currentLevel:0,
+  mario:{x:100,y:300,vx:0,vy:0,suit:'Normal',onGround:false,direction:1,invincible:0},
+  physics:{gravity:1.1,friction:0.82,accel:1.5,maxSpeed:9,jump:18},
+  platforms:[],floatingPlatforms:[],blocks:[],enemies:[],bullets:[],
+  enemyBullets:[],rockProjectiles:[],fireBossBalls:[],bossProjectiles:[],
+  lavaZones:[],waterZones:[],starPickups:[],checkpointFlags:[],
+  keys:{},camX:0,
+  canShoot:true,
+  lives:3,score:0,totalStars:0,
+  ultimateActive:false,ultimateTimer:0,
+  flying:false,
+  boss:null,bossSpawned:false,bossDefeated:false,
+  gameOver:false,gameWon:false,levelTransition:false,
+  fireGoombaShootTimers:[],
+  enemyShootTimers:[],
+  lastCheckpoint:{x:100, y:300} // Stores last touched checkpoint
+};
+
+let animId = null;
+
+// ============================================================
+// SUIT SYSTEM
+// ============================================================
+function setSuit(s){
+  game.mario.suit = s;
+  const map = {
+    Normal:'',Fire:'p-fire',Lightning:'p-lightning',Leafy:'p-leafy',
+    Star:'p-star',Ultimate:'p-ultimate',Earth:'p-earth',FirePower:'p-firepower',
+    Water:'p-water',Thunder:'p-thunder',Dark:'p-dark',Air:'p-air'
+  };
+  marioEl.className = map[s]||'';
+  const st = document.getElementById('suit-text');
+  const colors = {
+    Normal:'#fff',Fire:'orange',Lightning:'cyan',Leafy:'#8fce00',
+    Star:'gold',Ultimate:'#ff00ff',Earth:'#8fce00',FirePower:'#ff8800',
+    Water:'#00ccff',Thunder:'#ffff00',Dark:'#cc00ff',Air:'#80deea'
+  };
+  st.innerText = s.toUpperCase();
+  st.style.color = colors[s]||'#fff';
+  updatePowerUI();
+}
+
+function updateUI(){
+  document.getElementById('lives-text').innerText = game.lives;
+  document.getElementById('score-text').innerText = game.score;
+  document.getElementById('star-count').innerText = game.totalStars;
+  document.getElementById('world-label').innerText = LEVELS[game.currentLevel].name;
+}
+
+function spawnParticles(x,y,color,count){
+  for(let i=0;i<count;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    const size=4+Math.random()*8;
+    p.style.cssText=`width:${size}px;height:${size}px;background:${color};left:${x}px;bottom:${y}px;z-index:200;`;
+    world.appendChild(p);
+    const vx=(Math.random()-0.5)*12, vy=Math.random()*10+4;
+    let t=0;
+    const tick=()=>{
+      t++;
+      const nx=parseFloat(p.style.left)+vx;
+      const ny=parseFloat(p.style.bottom)+vy-0.4*t;
+      p.style.left=nx+'px'; p.style.bottom=ny+'px';
+      p.style.opacity=1-t/30;
+      if(t<30&&ny>-50) requestAnimationFrame(tick); else p.remove();
+    };
+    requestAnimationFrame(tick);
+  }
+}
+
+function flashLava(){
+  const fl=document.getElementById('lava-flash');
+  fl.style.display='block';
+  setTimeout(()=>fl.style.display='none',300);
+}
+
+// ============================================================
+// LEVEL INIT
+// ============================================================
+function initLevel(levelIdx, keepPowerup){
+  if(levelIdx===null||levelIdx>=LEVELS.length){ showWin(); return; }
+  game.currentLevel = levelIdx;
+  const lvl = LEVELS[levelIdx];
+  game.physics.gravity = lvl.gravity;
+  game.physics.friction = lvl.friction;
+
+  if(!keepPowerup){ setSuit('Normal'); }
+
+  world.querySelectorAll(
+    '.ground,.ground-underground,.ground-fire-area,.ground-beach,.ground-cloud,.ground-dark,.ground-thunder,.ground-earth,.platform,.platform-cloud,.platform-underground,.platform-fire,.platform-beach,.platform-dark,.platform-thunder,.lucky-block,.goomba,.fire-goomba,.koopa,.spiny,.water-enemy,.thunder-enemy,.dark-enemy,.air-enemy,.fireball,.water-ball,.thunder-bolt-proj,.dark-orb,.air-blast,.earth-ball,.lava-wave,.quake-crack,.lightning-bolt,.enemy-fireball,.enemy-water-ball,.enemy-thunder,.enemy-dark-orb,.rock,.fire-boss-ball,.rainbow-laser,.lava-tile,.water-tile,.star-pickup,.particle,.torch,.checkpoint-flag'
+  ).forEach(e=>e.remove());
+
+  Object.values(BOSS_CONTAINERS).forEach(c=>c.style.display='none');
+  bossUiEl.style.display='none';
+  flagPoleEl.style.display='none';
+  getBossEl('earth')&&(getBossEl('earth').className='');
+  getBossEl('fire')&&(getBossEl('fire').className='');
+  ['water','thunder','dark','air','grass','flame'].forEach(t=>{
+    const el=getBossEl(t); if(el) el.className=el.id.replace('-el','').replace('boss','').trim()||'';
+  });
+
+  game.platforms=[]; game.floatingPlatforms=[]; game.blocks=[]; game.enemies=[];
+  game.bullets=[]; game.enemyBullets=[]; game.rockProjectiles=[]; game.fireBossBalls=[]; game.bossProjectiles=[];
+  game.lavaZones=[]; game.waterZones=[]; game.starPickups=[]; game.checkpointFlags=[];
+  game.fireGoombaShootTimers=[]; game.enemyShootTimers=[];
+  game.boss=null; game.bossSpawned=false; game.bossDefeated=false;
+  
+  game.mario.x=lvl.marioStart.x; game.mario.y=lvl.marioStart.y;
+  game.lastCheckpoint = {x: lvl.marioStart.x, y: lvl.marioStart.y}; // Reset checkpoint for new level
+  game.mario.vx=0; game.mario.vy=0; game.mario.invincible=0;
+  game.canShoot=true; game.flying=false;
+  game.ultimateActive=false; game.ultimateTimer=0;
+  document.getElementById('ultimate-timer').style.display='none';
+
+  document.body.style.background = lvl.bg;
+  document.getElementById('game-container').style.background = lvl.bg;
+
+  lvl.platforms.forEach(p=>{
+    const el=document.createElement('div');
+    el.className=lvl.groundClass;
+    el.style.cssText=`left:${p.x}px;bottom:${p.y}px;width:${p.w}px;height:${p.h}px;`;
+    world.appendChild(el);
+    game.platforms.push({...p,solid:true});
+  });
+
+  (lvl.floatingPlatforms||[]).forEach(p=>{
+    const el=document.createElement('div');
+    el.className=lvl.platformClass;
+    el.style.cssText=`left:${p.x}px;bottom:${p.y}px;width:${p.w}px;height:${p.h}px;`;
+    world.appendChild(el);
+    game.floatingPlatforms.push({...p,solid:true});
+  });
+
+  lvl.blocks.forEach(b=>{
+    const el=document.createElement('div');
+    el.className='lucky-block'; el.innerText='?';
+    el.style.cssText=`left:${b.x}px;bottom:${b.y}px;`;
+    world.appendChild(el);
+    game.blocks.push({x:b.x,y:b.y,w:40,h:40,el,hit:false,suit:b.suit});
+  });
+
+  lvl.enemies.forEach(e=>{
+    const el=document.createElement('div');
+    el.className=e.type;
+    world.appendChild(el);
+    const dims={goomba:{w:30,h:30},'fire-goomba':{w:30,h:30},koopa:{w:28,h:36},spiny:{w:28,h:24},'water-enemy':{w:32,h:28},'thunder-enemy':{w:28,h:28},'dark-enemy':{w:30,h:30},'air-enemy':{w:28,h:24}};
+    const d=dims[e.type]||{w:30,h:30};
+    const eg={x:e.x,y:e.y,w:d.w,h:d.h,el,vx:-2.5,vy:0,onGround:false,dead:false,type:e.type};
+    game.enemies.push(eg);
+    if(['fire-goomba','water-enemy','thunder-enemy','dark-enemy'].includes(e.type)){
+      game.enemyShootTimers.push({enemy:eg,timer:Math.floor(Math.random()*120),interval:e.type==='fire-goomba'?150:130});
+    }
+  });
+
+  (lvl.lava||[]).forEach(l=>{
+    const el=document.createElement('div');
+    el.className='lava-tile';
+    el.style.cssText=`left:${l.x}px;bottom:${l.y}px;width:${l.w}px;height:${l.h}px;`;
+    world.appendChild(el);
+    game.lavaZones.push({x:l.x,y:l.y,w:l.w,h:l.h});
+  });
+
+  (lvl.waterZones||[]).forEach(w=>{
+    const el=document.createElement('div');
+    el.className='water-tile';
+    el.style.cssText=`left:${w.x}px;bottom:${w.y}px;width:${w.w}px;height:${w.h}px;`;
+    world.appendChild(el);
+    game.waterZones.push({x:w.x,y:w.y,w:w.w,h:w.h});
+  });
+
+  (lvl.stars||[]).forEach(s=>{
+    const el=document.createElement('div');
+    el.className='star-pickup';
+    el.style.cssText=`left:${s.x}px;bottom:${s.y}px;`;
+    world.appendChild(el);
+    game.starPickups.push({x:s.x,y:s.y,w:24,h:24,el,collected:false});
+  });
+
+  (lvl.torches||[]).forEach(t=>{
+    const el=document.createElement('div');
+    el.className='torch';
+    el.style.cssText=`left:${t.x}px;bottom:${t.y}px;`;
+    world.appendChild(el);
+  });
+
+  (lvl.checkpoints||[]).forEach(c=>{
+    const el=document.createElement('div');
+    el.className='checkpoint-flag';
+    el.style.cssText=`left:${c.x}px;bottom:${c.y}px;`;
+    el.innerHTML = `<div class="cp-post" style="height:60px"></div><div class="cp-banner" style="top:4px"></div>`;
+    world.appendChild(el);
+    game.checkpointFlags.push({x:c.x, y:c.y, w:34, h:60, el, activated:false});
+  });
+
+  showLevelTitle(lvl.name, lvl.subtitle);
+  updateUI();
+  updatePowerUI();
+}
+
+function showLevelTitle(name,sub){
+  const overlay=document.getElementById('level-title-overlay');
+  document.getElementById('level-title-text').innerText=name;
+  document.getElementById('level-title-text').style.color='#f8d038';
+  document.getElementById('level-subtitle-text').innerText=sub;
+  overlay.style.display='flex';
+  setTimeout(()=>overlay.style.display='none',2200);
+}
+
+// ============================================================
+// BOSS SYSTEM
+// ============================================================
+const BOSS_SIZE = {
+  earth:{w:120,h:120},fire:{w:130,h:130},water:{w:125,h:125},
+  thunder:{w:120,h:120},dark:{w:130,h:130},air:{w:120,h:120},
+  grass:{w:120,h:120},flame:{w:130,h:130}
+};
+
+function spawnBoss(type, bossX, lvl){
+  const sz=BOSS_SIZE[type];
+  const cont=BOSS_CONTAINERS[type];
+  cont.style.display='block';
+  cont.style.left=bossX+'px';
+  cont.style.bottom='150px';
+  cont.style.width=sz.w+'px';
+  cont.style.height=sz.h+'px';
+
+  bossUiEl.style.display='block';
+  document.getElementById('boss-name').innerText=lvl.bossName;
+  document.getElementById('boss-name').style.color=lvl.bossColor;
+  document.getElementById('boss-hp-max').innerText=lvl.bossHp;
+
+  const spds = {earth:2.5,fire:3.0,water:2.8,thunder:3.2,dark:2.6,air:2.2,grass:2.3,flame:3.1};
+
+  game.boss={
+    x:bossX,y:150,w:sz.w,h:sz.h,
+    hp:lvl.bossHp,maxHp:lvl.bossHp,
+    vx:spds[type]||2.5,vy:0,onGround:false,phase:1,
+    shootTimer:0,jumpTimer:0,dead:false,invincibleTimer:0,type
+  };
+  updateBossHPBar();
+}
+
+function updateBossHPBar(){
+  const b=game.boss; if(!b) return;
+  const pct=(b.hp/b.maxHp)*100;
+  const bar=document.getElementById('boss-hp-bar');
+  bar.style.width=pct+'%';
+  const colorMap={
+    earth:['#4caf50,#8bc34a','#ff9800,#ffc107','#f44336,#e91e63'],
+    fire:['#ff4500,#ff8c00','#ff8c00,#ffcc00','#fff700,#ffaaaa'],
+    water:['#0077cc,#00aaff','#00aaff,#80d8ff','#80d8ff,#fff'],
+    thunder:['#aaaa00,#ffff00','#ffff00,#ffffff','#ffffff,cyan'],
+    dark:['#6600cc,#9900ff','#9900ff,#cc00ff','#cc00ff,#ff00ff'],
+    air:['#4090b0,#80deea','#80deea,#b2ebf2','#b2ebf2,#fff'],
+    grass:['#2e7d32,#56ab2f','#56ab2f,#a8e063','#a8e063,#ffee00'],
+    flame:['#cc0000,#ff8800','#ff8800,#ffcc00','#ffcc00,#ffffff']
+  };
+  const idx=pct>60?0:pct>30?1:2;
+  const c=(colorMap[b.type]||colorMap.earth)[idx];
+  bar.style.background=`linear-gradient(90deg,${c})`;
+  document.getElementById('boss-hp-val').innerText=Math.max(0,b.hp);
+  if(b.hp<=b.maxHp/2){
+    const el=getBossEl(b.type);
+    if(el) el.classList.add('rage');
+    const lvl=LEVELS[game.currentLevel];
+    document.getElementById('boss-name').innerText=lvl.bossName+' [RAGE]';
+  }
+}
+
+function damageBoss(amount){
+  const b=game.boss;
+  if(!b||b.invincibleTimer>0||b.dead) return;
+  b.hp-=amount;
+  b.invincibleTimer=45;
+  const el=getBossEl(b.type);
+  if(el){el.style.filter='brightness(5)';setTimeout(()=>el.style.filter='',120);}
+  spawnParticles(b.x+b.w/2,b.y+b.h/2,LEVELS[game.currentLevel].bossColor||'#fff',10);
+  updateBossHPBar();
+  if(b.hp<=0){b.dead=true;handleBossDefeated(b.type);}
+}
+
+function handleBossDefeated(type){
+  game.bossDefeated=true;
+  game.score+=5000;
+  updateUI();
+  const el=getBossEl(type);
+  if(el){el.style.animation='none';el.style.transform='scale(0)';el.style.transition='transform 0.8s ease';}
+  spawnParticles(game.boss.x+game.boss.w/2,game.boss.y+50,'gold',50);
+  spawnParticles(game.boss.x+game.boss.w/2,game.boss.y+50,'#ff00ff',30);
+  bossUiEl.style.display='none';
+
+  const lvl=LEVELS[game.currentLevel];
+  if(lvl.powerUnlock){
+    unlockedPowers[lvl.powerUnlock]=true; // Permanently unlock power
+    updatePowerUI();
+    showUnlockBanner(lvl.powerUnlock.toUpperCase()+' POWER UNLOCKED PERMANENTLY!',LEVELS[game.currentLevel].bossColor);
+  } else {
+    showUnlockBanner('BOSS DEFEATED! +5000 PTS',LEVELS[game.currentLevel].bossColor||'gold');
+  }
+
+  setTimeout(()=>{
+    game.levelTransition=false;
+    const next=lvl.nextLevelIdx;
+    if(next===null||next===undefined||next>=LEVELS.length) showWin();
+    else initLevel(next,true);
+  },2800);
+}
+
+function showUnlockBanner(title,color){
+  const b=document.getElementById('unlock-banner');
+  document.getElementById('unlock-title').innerText=title;
+  document.getElementById('unlock-title').style.color=color||'gold';
+  document.getElementById('unlock-desc').innerText='Press U to cycle your powers! They persist forever!';
+  b.style.display='block';
+  b.style.borderColor=color||'gold';
+  setTimeout(()=>b.style.display='none',2500);
+}
+
+function updateBoss(){
+  const b=game.boss; if(!b||b.dead) return;
+  if(b.invincibleTimer>0) b.invincibleTimer--;
+
+  const rage=b.hp<=b.maxHp/2;
+  const speeds={earth:rage?4.5:2.5,fire:rage?5.5:3.0,water:rage?4.8:2.8,thunder:rage?6:3.2,dark:rage?5:2.6,air:rage?4:2.2,grass:rage?4.2:2.3,flame:rage?5.8:3.1};
+  const jumpInterval={earth:rage?90:160,fire:rage?70:120,water:rage?100:180,thunder:rage?60:100,dark:rage?80:140,air:rage?80:160,grass:rage?100:170,flame:rage?65:115};
+  const shootInterval={earth:rage?70:110,fire:rage?50:85,water:rage?65:100,thunder:rage?45:80,dark:rage?55:90,air:rage?70:110,grass:rage?80:120,flame:rage?40:75};
+  const projSpeeds={earth:rage?9:6,fire:rage?11:8,water:rage?9:6,thunder:rage?13:9,dark:rage?10:7,air:rage?8:5,grass:rage?7:5,flame:rage?12:9};
+
+  const spd=speeds[b.type]||3;
+  const dx=game.mario.x-b.x;
+  if(dx>60) b.vx=spd; else if(dx<-60) b.vx=-spd; else b.vx*=0.9;
+
+  if(b.type==='air') b.vy-=0.5;
+  else b.vy-=game.physics.gravity;
+
+  b.x+=b.vx; b.y+=b.vy;
+
+  const allP=game.platforms.concat(game.floatingPlatforms);
+  b.onGround=false;
+  allP.forEach(p=>{
+    if(b.x+b.w>p.x&&b.x<p.x+p.w){
+      if(b.vy<=0&&b.y<=p.y+p.h&&b.y>=p.y+p.h-20){
+        b.y=p.y+p.h; b.vy=0; b.onGround=true;
+      }
+    }
+  });
+  if(b.type==='air'&&b.y<200) b.vy=-2;
+  if(b.type==='air'&&b.onGround) b.vy=15;
+
+  b.jumpTimer++;
+  const ji=jumpInterval[b.type]||160;
+  if(b.jumpTimer>ji&&b.onGround&&b.type!=='air'){b.vy=rage?22:17;b.jumpTimer=0;}
+
+  b.shootTimer++;
+  const si=shootInterval[b.type]||100;
+  if(b.shootTimer>si){
+    b.shootTimer=0;
+    const tx=game.mario.x+16,ty=game.mario.y+20;
+    const bx=b.x+(b.w/2),by_=b.y+(b.h/2);
+    const dist=Math.sqrt((tx-bx)**2+(ty-by_)**2)||1;
+    const ps=projSpeeds[b.type]||7;
+    const pvx=(tx-bx)/dist*ps, pvy=(ty-by_)/dist*ps;
+
+    const projClasses={earth:'rock',fire:'fire-boss-ball',water:'water-ball',thunder:'thunder-bolt-proj',dark:'dark-orb',air:'air-blast',grass:'rock',flame:'fire-boss-ball'};
+    const cls=projClasses[b.type]||'rock';
+    const el=document.createElement('div'); el.className=cls;
+    world.appendChild(el);
+    game.bossProjectiles.push({x:bx,y:by_,vx:pvx,vy:pvy,el,age:0,type:b.type});
+  }
+
+  const cont=BOSS_CONTAINERS[b.type];
+  if(cont){cont.style.left=b.x+'px';cont.style.bottom=b.y+'px';}
+
+  if(!game.mario.invincible&&!game.ultimateActive){
+    if(game.mario.x+28>b.x&&game.mario.x<b.x+b.w&&game.mario.y<b.y+b.h&&game.mario.y+42>b.y){
+      if(game.mario.vy<0&&game.mario.y>=b.y+b.h-20){
+        damageBoss(1); game.mario.vy=16;
+      } else { hurtMario(); }
+    }
+  } else if(game.ultimateActive){
+    if(game.mario.x+28>b.x&&game.mario.x<b.x+b.w&&game.mario.y<b.y+b.h&&game.mario.y+42>b.y){
+      damageBoss(2);
+    }
+  }
+
+  game.bossProjectiles.forEach((r,i)=>{
+    r.vy-=(r.type==='air'?0.05:0.15);
+    r.x+=r.vx; r.y+=r.vy; r.age++;
+    r.el.style.left=r.x+'px'; r.el.style.bottom=r.y+'px';
+    if(!game.mario.invincible&&!game.ultimateActive){
+      if(game.mario.x+28>r.x&&game.mario.x<r.x+20&&game.mario.y+42>r.y&&game.mario.y<r.y+20){
+        r.el.remove(); game.bossProjectiles.splice(i,1); hurtMario(); return;
+      }
+    }
+    if(r.age>240||r.y<-200){r.el.remove();game.bossProjectiles.splice(i,1);}
+  });
+}
+
+// ============================================================
+// MARIO HURT / DEATH
+// ============================================================
+function hurtMario(){
+  if(game.mario.invincible>0||game.ultimateActive) return;
+  const prevSuit=game.mario.suit;
+  setSuit('Normal');
+  game.mario.invincible=120;
+  marioEl.style.opacity='0.5';
+  setTimeout(()=>marioEl.style.opacity='1',2000);
+  if(prevSuit==='Normal') loseLife();
+}
+
+function loseLife(){
+  game.lives--;
+  updateUI();
+  if(game.lives<=0){showGameOver();return;}
+  flashLava();
+  game.mario.x=game.lastCheckpoint.x; game.mario.y=game.lastCheckpoint.y;
+  game.mario.vx=0; game.mario.vy=0; game.mario.invincible=180;
+  setSuit('Normal');
+}
+
+function deathByFall(){
+  if(game.mario.invincible>0) return;
+  game.mario.invincible=1;
+  flashLava(); loseLife();
+}
+
+// ============================================================
+// ABILITIES
+// ============================================================
+function useAbility(){
+  if(!game.canShoot) return;
+  const suit=game.mario.suit;
+  if(suit==='Fire'||suit==='FirePower') shootProjectile('fireball',13);
+  else if(suit==='Water') shootProjectile('water-ball',11);
+  else if(suit==='Thunder') shootProjectile('thunder-bolt-proj',15);
+  else if(suit==='Dark') shootProjectile('dark-orb',12);
+  else if(suit==='Air') shootProjectile('air-blast',14,true);
+  else if(suit==='Earth') shootEarthBall();
+  else if(suit==='Lightning') shootLightningBolt();
+  else if(suit==='Leafy'){ if(game.mario.onGround) game.mario.vy=28; }
+  else if(suit==='Star'){ game.mario.invincible=300; game.mario.vy=20; spawnParticles(game.mario.x+16,game.mario.y,'gold',15); }
+  else if(suit==='Ultimate') shootRainbowLaser();
+}
+
+function shootProjectile(cls,speed,wide){
+  const f=document.createElement('div'); f.className=cls;
+  world.appendChild(f);
+  game.bullets.push({
+    x:game.mario.x+(game.mario.direction===1?30:-10),
+    y:game.mario.y+20, vx:speed*game.mario.direction, vy:wide?2:0, el:f, type:cls
+  });
+}
+
+function shootEarthBall(){
+  const eb=document.createElement('div'); eb.className='earth-ball';
+  world.appendChild(eb);
+  game.bullets.push({
+    x:game.mario.x+(game.mario.direction===1?32:-10),
+    y:game.mario.y+18, vx:10*game.mario.direction, vy:8, el:eb, type:'earth', bounces:0
+  });
+}
+
+function shootLightningBolt(){
+  game.canShoot=false;
+  const bolt=document.createElement('div'); bolt.className='lightning-bolt';
+  const range=520;
+  const startX=game.mario.direction===1?game.mario.x+32:game.mario.x-range;
+  bolt.style.width=range+'px'; bolt.style.left=startX+'px'; bolt.style.bottom=(game.mario.y+20)+'px';
+  world.appendChild(bolt);
+  game.enemies.forEach(g=>{
+    if(!g.dead&&g.x>startX&&g.x<startX+range&&Math.abs(g.y-game.mario.y)<70) killEnemy(g);
+  });
+  if(game.boss&&!game.boss.dead){
+    const bx=game.boss.x;
+    if(bx>startX&&bx<startX+range&&Math.abs(game.boss.y-game.mario.y)<80) damageBoss(3);
+  }
+  setTimeout(()=>{bolt.remove();game.canShoot=true;},160);
+}
+
+function useSpecial(){
+  const suit=game.mario.suit;
+  if(suit==='Earth') useEarthQuake();
+  else if(suit==='FirePower') useLavaSlam();
+  else if(suit==='Water') useWaterTorrent();
+  else if(suit==='Thunder') useThunderStrike();
+  else if(suit==='Dark') useDarkBurst();
+  else if(suit==='Air') useAirVortex();
+  else if(suit==='Ultimate') shootRainbowLaser();
+}
+
+function useEarthQuake(){
+  if(!game.canShoot||!game.mario.onGround) return;
+  game.canShoot=false;
+  spawnParticles(game.mario.x,game.mario.y,'#8fce00',20);
+  for(let i=-2;i<=2;i++){
+    const c=document.createElement('div'); c.className='quake-crack';
+    c.style.left=(game.mario.x+i*60)+'px'; c.style.bottom='150px';
+    world.appendChild(c);
+    setTimeout(()=>c.remove(),600);
+  }
+  game.enemies.forEach(g=>{ if(!g.dead&&Math.abs(g.x-game.mario.x)<300&&g.y<200) killEnemy(g); });
+  if(game.boss&&!game.boss.dead&&Math.abs(game.boss.x-game.mario.x)<300) damageBoss(4);
+  setTimeout(()=>game.canShoot=true,600);
+}
+
+function useLavaSlam(){
+  if(!game.canShoot) return;
+  game.canShoot=false;
+  const wave=document.createElement('div'); wave.className='lava-wave';
+  const range=500;
+  const startX=game.mario.direction===1?game.mario.x+32:game.mario.x-range;
+  wave.style.width=range+'px'; wave.style.left=startX+'px'; wave.style.bottom=(game.mario.y+8)+'px';
+  world.appendChild(wave);
+  game.enemies.forEach(g=>{ if(!g.dead&&g.x>startX&&g.x<startX+range&&Math.abs(g.y-game.mario.y)<60) killEnemy(g,true); });
+  if(game.boss&&!game.boss.dead){const bx=game.boss.x;if(bx>startX&&bx<startX+range) damageBoss(4);}
+  setTimeout(()=>{wave.remove();game.canShoot=true;},250);
+}
+
+function useWaterTorrent(){
+  if(!game.canShoot) return;
+  game.canShoot=false;
+  for(let i=-1;i<=1;i++){
+    const wb=document.createElement('div'); wb.className='water-ball';
+    world.appendChild(wb);
+    game.bullets.push({x:game.mario.x+(game.mario.direction===1?30:-10),y:game.mario.y+20,vx:11*game.mario.direction,vy:i*3,el:wb,type:'water-ball'});
+  }
+  setTimeout(()=>game.canShoot=true,300);
+}
+
+function useThunderStrike(){
+  if(!game.canShoot) return;
+  game.canShoot=false;
+  game.enemies.forEach(g=>{
+    if(!g.dead&&Math.abs(g.x-game.mario.x)<280){
+      spawnParticles(g.x+g.w/2,g.y+g.h,'#ffff00',12);
+      killEnemy(g);
+    }
+  });
+  if(game.boss&&!game.boss.dead&&Math.abs(game.boss.x-game.mario.x)<280) damageBoss(5);
+  spawnParticles(game.mario.x+16,game.mario.y+42,'#ffff00',20);
+  setTimeout(()=>game.canShoot=true,400);
+}
+
+function useDarkBurst(){
+  if(!game.canShoot) return;
+  game.canShoot=false;
+  for(let angle=0;angle<360;angle+=45){
+    const rad=angle*Math.PI/180;
+    const orb=document.createElement('div'); orb.className='dark-orb';
+    world.appendChild(orb);
+    game.bullets.push({x:game.mario.x+16,y:game.mario.y+20,vx:Math.cos(rad)*10,vy:Math.sin(rad)*10,el:orb,type:'dark-orb',age:0});
+  }
+  spawnParticles(game.mario.x+16,game.mario.y+20,'#cc00ff',20);
+  setTimeout(()=>game.canShoot=true,500);
+}
+
+function useAirVortex(){
+  if(!game.canShoot||!game.mario.onGround) return;
+  game.canShoot=false;
+  game.mario.vy=32;
+  spawnParticles(game.mario.x+16,game.mario.y,'#80deea',20);
+  game.enemies.forEach(g=>{ if(!g.dead&&Math.abs(g.x-game.mario.x)<200) killEnemy(g); });
+  setTimeout(()=>game.canShoot=true,400);
+}
+
+function shootRainbowLaser(){
+  if(!game.canShoot) return;
+  game.canShoot=false;
+  const laser=document.createElement('div'); laser.className='rainbow-laser';
+  const range=900;
+  const startX=game.mario.direction===1?game.mario.x+32:game.mario.x-range;
+  laser.style.width=range+'px'; laser.style.left=startX+'px'; laser.style.bottom=(game.mario.y+18)+'px';
+  world.appendChild(laser);
+  game.enemies.forEach(g=>{ if(!g.dead&&g.x>startX&&g.x<startX+range&&Math.abs(g.y-game.mario.y)<80) killEnemy(g,true); });
+  if(game.boss&&!game.boss.dead){
+    const bx=game.boss.x;
+    if(bx>startX&&bx<startX+range&&Math.abs(game.boss.y-game.mario.y)<80) damageBoss(5);
+  }
+  setTimeout(()=>{laser.remove();game.canShoot=true;},220);
+}
+
+function toggleFlying(){
+  if(game.mario.suit!=='Ultimate') return;
+  game.flying=!game.flying;
+  if(game.flying) spawnParticles(game.mario.x+16,game.mario.y,'#ff00ff',12);
+}
+
+function activateUltimate(){
+  game.ultimateActive=true;
+  game.ultimateTimer=216000;
+  game.mario.invincible=216000;
+  setSuit('Ultimate');
+  document.getElementById('ultimate-timer').style.display='block';
+}
+
+function killEnemy(g,rainbow){
+  g.dead=true;
+  spawnParticles(g.x+g.w/2,g.y+g.h/2,rainbow?'#ff00ff':(g.type==='fire-goomba'?'#ff4500':g.type==='water-enemy'?'#00aaff':g.type==='thunder-enemy'?'#ffff00':g.type==='dark-enemy'?'#cc00ff':'orange'),8);
+  g.el.remove();
+  game.score+=100;
+  updateUI();
+}
+
+// ============================================================
+// ENEMY SHOOTING
+// ============================================================
+function updateEnemyShooters(){
+  game.enemyShootTimers.forEach(fgt=>{
+    const g=fgt.enemy;
+    if(g.dead) return;
+    fgt.timer++;
+    if(fgt.timer>=fgt.interval){
+      fgt.timer=0;
+      const dx=game.mario.x-g.x;
+      if(Math.abs(dx)<450){
+        const clsMap={'fire-goomba':'enemy-fireball','water-enemy':'enemy-water-ball','thunder-enemy':'enemy-thunder','dark-enemy':'enemy-dark-orb'};
+        const cls=clsMap[g.type]||'enemy-fireball';
+        const el=document.createElement('div'); el.className=cls;
+        world.appendChild(el);
+        const dir=dx>0?1:-1;
+        const spd=g.type==='thunder-enemy'?9:7;
+        game.enemyBullets.push({x:g.x+(dir===1?30:-10),y:g.y+10,vx:spd*dir,el,age:0});
+      }
+    }
+  });
+}
+
+// ============================================================
+// WIN / GAME OVER
+// ============================================================
+function showGameOver(){
+  game.gameOver=true;
+  document.getElementById('game-over-overlay').style.display='flex';
+  cancelAnimationFrame(animId);
+}
+
+function showWin(){
+  game.gameWon=true;
+  document.getElementById('win-score').innerText=game.score;
+  document.getElementById('win-overlay').style.display='flex';
+  cancelAnimationFrame(animId);
+}
+
+function fullRestart(){
+  document.getElementById('game-over-overlay').style.display='none';
+  document.getElementById('win-overlay').style.display='none';
+  game.lives=3; game.score=0; game.totalStars=0;
+  game.gameOver=false; game.gameWon=false;
+  game.ultimateActive=false; game.ultimateTimer=0; game.flying=false;
+  unlockedPowers={Normal:true,Earth:false,FirePower:false,Water:false,Thunder:false,Dark:false,Air:false}; // Reset powers on fresh game
+  updatePowerUI();
+  initLevel(0,false);
+  if(animId) cancelAnimationFrame(animId);
+  animId=requestAnimationFrame(loop);
+}
+
+function goNextLevel(){
+  if(game.levelTransition) return;
+  game.levelTransition=true;
+  const lvl=LEVELS[game.currentLevel];
+  const next=lvl.nextLevelIdx;
+  setTimeout(()=>{
+    game.levelTransition=false;
+    if(next===null||next===undefined||next>=LEVELS.length) showWin();
+    else initLevel(next,true);
+  },1200);
+}
+
+// ============================================================
+// MAIN LOOP
+// ============================================================
+function loop(){
+  if(game.gameOver||game.gameWon) return;
+  update();
+  animId=requestAnimationFrame(loop);
+}
+
+function formatUltTime(frames){
+  const totalSec=Math.ceil(frames/60);
+  const m=Math.floor(totalSec/60);
+  const s=totalSec%60;
+  return m>0?`${m}:${s.toString().padStart(2,'0')}`:`${s}s`;
+}
+
+function update(){
+  const m=game.mario;
+  const lvl=LEVELS[game.currentLevel];
+
+  if(game.ultimateActive){
+    game.ultimateTimer--;
+    game.mario.invincible=Math.max(game.mario.invincible,game.ultimateTimer);
+    document.getElementById('ult-time').innerText=formatUltTime(game.ultimateTimer);
+    if(game.ultimateTimer<=0){
+      game.ultimateActive=false; game.flying=false;
+      document.getElementById('ultimate-timer').style.display='none';
+      setSuit('Normal');
+    }
+  }
+
+  if(m.invincible>0) m.invincible--;
+
+  if(game.keys['d']){m.vx+=game.physics.accel;m.direction=1;}
+  else if(game.keys['a']){m.vx-=game.physics.accel;m.direction=-1;}
+  else{m.vx*=game.physics.friction;}
+  if(Math.abs(m.vx)>game.physics.maxSpeed) m.vx=game.physics.maxSpeed*Math.sign(m.vx);
+
+  if(game.flying){
+    if(game.keys['w']) m.vy=Math.min(m.vy+2,12);
+    else if(game.keys['s']) m.vy=Math.max(m.vy-2,-12);
+    else m.vy*=0.8;
+  } else {
+    m.vy-=game.physics.gravity;
+  }
+
+  m.x+=m.vx; m.y+=m.vy; m.onGround=false;
+
+  const allP=game.platforms.concat(game.floatingPlatforms);
+  if(!game.flying){
+    allP.forEach(p=>{
+      if(m.x+28>p.x&&m.x<p.x+p.w){
+        if(m.vy<=0&&m.y<=p.y+p.h&&m.y>=p.y+p.h-30){
+          m.y=p.y+p.h; m.vy=0; m.onGround=true;
+        }
+      }
+    });
+  }
+
+  // Checkpoints
+  game.checkpointFlags.forEach(c => {
+    if(!c.activated && m.x+28>c.x && m.x<c.x+c.w && m.y+42>c.y && m.y<c.y+c.h){
+      c.activated = true;
+      c.el.querySelector('.cp-banner').classList.add('activated');
+      game.lastCheckpoint = {x: c.x, y: c.y + 20}; // Set spawn slightly above flag
+      spawnParticles(c.x+16, c.y+30, '#fff', 12);
+    }
+  });
+
+  // Stars
+  game.starPickups.forEach(s=>{
+    if(!s.collected&&m.x+28>s.x&&m.x<s.x+s.w&&m.y+42>s.y&&m.y<s.y+s.h){
+      s.collected=true; s.el.remove();
+      game.totalStars++; game.score+=200;
+      spawnParticles(s.x+12,s.y+12,'gold',15);
+      updateUI();
+    }
+  });
+
+  // Lucky blocks — 10% chance of Ultimate
+  game.blocks.forEach(b=>{
+    if(!b.hit&&m.x+28>b.x&&m.x<b.x+b.w){
+      if(m.vy>0&&m.y+42>b.y&&m.y<b.y+b.h){
+        b.hit=true; b.el.style.background='#555'; b.el.innerText='';
+        let suit=b.suit;
+        if(suit==='Ultimate'){
+          if(Math.random()<0.1) activateUltimate();
+          else{ setSuit('Star'); game.mario.invincible=300; }
+        } else if(suit==='Earth'){
+          setSuit(unlockedPowers.Earth?'Earth':'Normal');
+        } else if(suit==='FirePower'){
+          setSuit(unlockedPowers.FirePower?'FirePower':'Normal');
+        } else if(suit==='Water'){
+          setSuit(unlockedPowers.Water?'Water':'Normal');
+        } else if(suit==='Thunder'){
+          setSuit(unlockedPowers.Thunder?'Thunder':'Normal');
+        } else if(suit==='Dark'){
+          setSuit(unlockedPowers.Dark?'Dark':'Normal');
+        } else if(suit==='Air'){
+          setSuit(unlockedPowers.Air?'Air':'Normal');
+        } else if(suit==='Star'){
+          setSuit('Star'); game.mario.invincible=300;
+        } else {
+          setSuit(suit);
+        }
+        m.vy=-4; game.score+=50;
+        spawnParticles(b.x+20,b.y+40,'gold',10);
+        updateUI();
+      }
+    }
+  });
+
+  // Enemies
+  game.enemies.forEach(g=>{
+    if(g.dead) return;
+    g.vy-=game.physics.gravity;
+    g.x+=g.vx; g.y+=g.vy;
+    allP.forEach(p=>{
+      if(g.x+g.w>p.x&&g.x<p.x+p.w){
+        if(g.vy<=0&&g.y<=p.y+p.h&&g.y>=p.y+p.h-15){
+          g.y=p.y+p.h; g.vy=0; g.onGround=true;
+        }
+      }
+    });
+    g.el.style.left=g.x+'px'; g.el.style.bottom=g.y+'px';
+
+    if(m.x+26>g.x&&m.x<g.x+g.w&&m.y<g.y+g.h&&m.y+42>g.y){
+      if(m.vy<0&&m.y>=g.y+g.h-14){
+        killEnemy(g); m.vy=15;
+      } else if(m.invincible===0&&!game.ultimateActive){
+        hurtMario();
+      } else if(game.ultimateActive){
+        killEnemy(g,true);
+      }
+    }
+  });
+
+  updateEnemyShooters();
+
+  // Player bullets
+  game.bullets.forEach((b,i)=>{
+    if(b.type==='earth'){
+      b.vy-=0.5; b.y+=b.vy;
+      allP.forEach(p=>{
+        if(b.x+10>p.x&&b.x<p.x+p.w&&b.vy<=0&&b.y<=p.y+p.h&&b.y>=p.y+p.h-14){
+          b.y=p.y+p.h; b.vy=Math.abs(b.vy)*0.65; b.bounces++;
+        }
+      });
+      if(b.bounces>4||b.y<-50){b.el.remove();game.bullets.splice(i,1);return;}
+    } else if(b.type==='dark-orb'){
+      b.age=(b.age||0)+1;
+      if(b.age>60){b.el.remove();game.bullets.splice(i,1);return;}
+    }
+    b.x+=b.vx;
+    b.el.style.left=b.x+'px'; b.el.style.bottom=b.y+'px';
+    game.enemies.forEach(g=>{
+      if(!g.dead&&b.x>g.x&&b.x<g.x+g.w&&b.y>g.y&&b.y<g.y+g.h){
+        killEnemy(g); b.el.remove(); game.bullets.splice(i,1);
+      }
+    });
+    if(game.boss&&!game.boss.dead){
+      const bos=game.boss;
+      if(b.x>bos.x&&b.x<bos.x+bos.w&&b.y>bos.y&&b.y<bos.y+bos.h){
+        const dmg=b.type==='earth'?2:b.type==='thunder-bolt-proj'||b.type==='dark-orb'?2:1;
+        damageBoss(dmg); b.el.remove(); game.bullets.splice(i,1);
+      }
+    }
+    if(Math.abs(b.x-m.x)>1400){b.el.remove();game.bullets.splice(i,1);}
+  });
+
+  // Enemy bullets
+  game.enemyBullets.forEach((b,i)=>{
+    b.x+=b.vx; b.age++;
+    b.el.style.left=b.x+'px'; b.el.style.bottom=b.y+'px';
+    if(!m.invincible&&!game.ultimateActive){
+      if(m.x+28>b.x&&m.x<b.x+14&&m.y+42>b.y&&m.y<b.y+14){
+        b.el.remove(); game.enemyBullets.splice(i,1); hurtMario(); return;
+      }
+    }
+    if(b.age>200||b.x<-300||b.x>99999){b.el.remove();game.enemyBullets.splice(i,1);}
+  });
+
+  // Lava zones
+  game.lavaZones.forEach(l=>{
+    if(m.x+28>l.x&&m.x<l.x+l.w&&m.y+42>l.y&&m.y<l.y+l.h){
+      if(!game.ultimateActive) hurtMario();
+    }
+  });
+
+  // Water zones
+  game.waterZones.forEach(w=>{
+    if(m.x+28>w.x&&m.x<w.x+w.w&&m.y+42>w.y&&m.y<w.y+w.h){
+      m.vy*=0.6; m.vx*=0.8;
+      if(!game.ultimateActive&&game.mario.suit!=='Water') hurtMario();
+    }
+  });
+
+  if(m.y<-300) deathByFall();
+
+  // Boss spawn
+  if(lvl.hasBoss&&!game.bossSpawned&&m.x>lvl.bossX-500){
+    game.bossSpawned=true;
+    spawnBoss(lvl.bossType,lvl.bossX,lvl);
+  }
+  if(lvl.hasBoss&&game.bossSpawned&&!game.bossDefeated) updateBoss();
+
+  // Flag / Level Transition (used if no boss)
+  if(!lvl.hasBoss && m.x > (lvl.platforms[lvl.platforms.length-1].x - 200)) goNextLevel();
+
+  // Camera
+  game.camX=-m.x+(window.innerWidth/3);
+  world.style.transform=`translateX(${game.camX}px)`;
+  marioEl.style.left=m.x+'px';
+  marioEl.style.bottom=m.y+'px';
+  if(m.invincible>0&&Math.floor(m.invincible/6)%2===0) marioEl.style.opacity='0.3';
+  else marioEl.style.opacity='1';
+}
+
+// ============================================================
+// INPUT
+// ============================================================
+window.onkeydown=(e)=>{
+  const k=e.key.toLowerCase();
+  game.keys[k]=true;
+  if(k==='w'&&game.mario.onGround&&!game.flying) game.mario.vy=game.physics.jump;
+  if(k==='e') useAbility();
+  if(k==='r') useSpecial();
+  if(k==='f') toggleFlying();
+  if(k==='u') cyclePower();
+  if(k==='h') setPowerNormal();
+};
+window.onkeyup=(e)=>game.keys[e.key.toLowerCase()]=false;
+
+// ============================================================
+// START
+// ============================================================
+initLevel(0,false);
+animId=requestAnimationFrame(loop);
+</script>
+</body>
+</html>
